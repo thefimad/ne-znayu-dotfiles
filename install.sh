@@ -6,6 +6,30 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# If this script isn't inside a full checkout (e.g. it was piped in with
+# `curl ... | bash`), clone the repo and re-exec the real copy. That lets you
+# install the dotfiles with a single command.
+if [[ ! -f "$ROOT/.config/hypr/hyprland.lua" ]]; then
+    REPO_URL="${REPO_URL:-https://github.com/thefimad/ne-znayu-dotfiles.git}"
+    CLONE_DIR="${CLONE_DIR:-$HOME/ne-znayu-dotfiles}"
+
+    if ! command -v git >/dev/null 2>&1; then
+        echo "install.sh: git is required to bootstrap the dotfiles." >&2
+        exit 1
+    fi
+
+    echo "==> Bootstrapping dotfiles from $REPO_URL into $CLONE_DIR"
+    if [[ -d "$CLONE_DIR/.git" ]]; then
+        git -C "$CLONE_DIR" fetch --quiet
+        git -C "$CLONE_DIR" reset --hard --quiet origin/main
+    else
+        git clone --quiet "$REPO_URL" "$CLONE_DIR"
+    fi
+
+    exec bash "$CLONE_DIR/install.sh" "$@"
+fi
+
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$HOME/.dotfiles-backup-$STAMP"
 
