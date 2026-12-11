@@ -30,6 +30,7 @@ PACKAGES=(
     qt5ct
     qt6ct
     ttf-jetbrains-mono
+    ttf-nerd-fonts-symbols
     jq
     python
     networkmanager
@@ -42,6 +43,7 @@ PACKAGES=(
 
 FILES=(
     .config/hypr
+    .config/environment.d
     .config/quickshell
     .config/kitty
     .config/qt5ct
@@ -126,10 +128,25 @@ for rel in "${FILES[@]}"; do
     install_path "$rel"
 done
 
-# hyprpaper wants an absolute path; rewrite the author's home for this machine.
-if [[ -f "$HOME/.config/hypr/hyprpaper.conf" ]]; then
-    sed -i "s|/home/thefi|$HOME|g" "$HOME/.config/hypr/hyprpaper.conf"
+# Compile the 24-hour locale used by the session (no root required).
+# glibc reads it through LOCPATH, set in the Hyprland/environment.d configs.
+if command -v localedef >/dev/null 2>&1; then
+    mkdir -p "$HOME/.locale"
+    for loc in en_GB en_US ru_RU; do
+        if [[ ! -d "$HOME/.locale/$loc.UTF-8" ]]; then
+            localedef -i "$loc" -f UTF-8 "$HOME/.locale/$loc.UTF-8" || true
+        fi
+        ln -sfn "$loc.UTF-8" "$HOME/.locale/$loc.utf8"
+    done
 fi
+
+# hyprpaper and the locale config want absolute paths; rewrite the author's
+# home for this machine.
+for f in "$HOME/.config/hypr/hyprpaper.conf" "$HOME/.config/environment.d/95-locale.conf"; do
+    if [[ -f "$f" ]]; then
+        sed -i "s|/home/thefi|$HOME|g" "$f"
+    fi
+done
 
 chmod +x "$HOME/.local/bin/"* 2>/dev/null || true
 

@@ -3,6 +3,14 @@ local colors = require("modules.colors")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 
+-- 24-hour time everywhere: en_GB uses HH:MM instead of the US 12-hour clock.
+-- The locale is compiled per-user into ~/.locale (no root needed), so point
+-- glibc at it with LOCPATH.
+hl.env("LANG", "en_GB.UTF-8")
+hl.env("LC_TIME", "en_GB.UTF-8")
+hl.env("LOCPATH", (os.getenv("HOME") or "/home/thefi") .. "/.locale")
+hl.env("TZ", "Asia/Vladivostok")
+
 hl.config({
     cursor = {
         no_hardware_cursors = true,
@@ -47,10 +55,5 @@ hl.config({
 
     layers = {
         allow_new_top_layers_over_existing_fullscreen = true,
-    },
-
-    env = {
-        "LC_TIME,ru_RU.UTF-8",
-        "TZ,Asia/Vladivostok",
     },
 })

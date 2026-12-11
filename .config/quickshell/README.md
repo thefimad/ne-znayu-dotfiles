@@ -10,6 +10,8 @@ one shared panel surface, a notification stack, and a volume OSD.
 
 - Quickshell 0.3.2, Hyprland 0.57.x (Lua config), PipeWire, NetworkManager,
   BlueZ, MPRIS, `cliphist`, `hyprpaper`.
+- Bar glyphs use Nerd Font Symbols (`Symbols Nerd Font`), installed from
+  `ttf-nerd-fonts-symbols` or `~/.local/share/fonts/NerdFonts`.
 - Start manually: `qs -n -d`
 - Restart after edits: `qs kill && qs -n -d` (Quickshell also hot-reloads).
 - Logs: `journalctl --user -u quickshell` if launched by systemd, otherwise
@@ -23,6 +25,7 @@ one shared panel surface, a notification stack, and a volume OSD.
 ├── shell.qml                 # ShellRoot + IPC handler (target "shell")
 ├── core/                     # singletons (qmldir)
 │   ├── Theme.qml             # GENERATED — do not edit
+│   ├── Icons.qml             # Nerd Font Symbols glyphs + family
 │   ├── UiState.qml           # open panel, DND, unread count
 │   ├── Audio.qml             # PipeWire sinks/sources/streams + OSD state
 │   ├── Media.qml             # MPRIS player
@@ -85,10 +88,15 @@ cannot drift.
   number; occupied = cream text; empty = dim.
 - **Center:** active window title in 9px uppercase. While media is playing it
   becomes `▶ TITLE — ARTIST` and clicking opens the media panel.
-- **Right:** `US`/`RU` layout chip, volume (mute shows `MUTE` in amber),
-  `ETH`/`NET` with four bars, `BT`, notification marker, date, clock.
+- **Right:** system tray (StatusNotifier items), layout icon (`cream` = RU,
+  dim = US), volume icon + four bars (muted speaker in amber), wired/wifi icon
+  + signal bars, Bluetooth icon, notification bell, date, clock.
+- Tray icons: left-click activates, right-click opens the app menu
+  (`QsMenuAnchor`), middle-click secondary action, scroll is forwarded to the
+  app. Menus need `//@ pragma UseQApplication` in `shell.qml`.
 - Click volume → audio panel; right-click volume → mute; scroll volume →
-  volume; click clock/date → calendar; click `NET`/`BT` → system panel.
+  volume; click clock/date → calendar; click network/Bluetooth → system panel.
+  Launcher rows show the application icon from its desktop entry.
 
 The layout chip polls `hyprctl devices -j` once per second. Everything else
 comes from Quickshell signals.

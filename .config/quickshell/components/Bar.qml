@@ -5,6 +5,8 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Networking
 import Quickshell.Bluetooth
+import Quickshell.Services.SystemTray
+import Quickshell.Widgets
 import "../core"
 
 // 30px full-width bar: workspaces | title/media | layout, volume, net, bt, clock.
@@ -103,7 +105,6 @@ PanelWindow {
         return null;
     }
     readonly property bool wired: wiredDevice ? wiredDevice.connected : false
-    readonly property string netLabel: wired ? "ETH" : "NET"
     readonly property int netBars: wired ? 4 : (connectedWifi ? Math.max(1, Math.ceil(connectedWifi.signalStrength * 4)) : 0)
     readonly property bool netUp: wired || connectedWifi !== null
 
@@ -150,7 +151,12 @@ PanelWindow {
     readonly property bool mediaActive: mediaText.length > 0
 
     readonly property int volumePercent: Audio.volume
-    readonly property string volumeText: Audio.muted ? "MUTE" : "VOL " + Audio.volume
+    readonly property string volumeIcon: Audio.muted
+        ? Icons.volumeOff
+        : (volumePercent <= 33 ? Icons.volumeLow
+            : (volumePercent <= 66 ? Icons.volumeMedium : Icons.volumeHigh))
+    readonly property string netIcon: wired ? Icons.ethernet : Icons.wifi
+    readonly property string notifIcon: UiState.dnd ? Icons.bellOff : Icons.bell
 
     readonly property string dateText: {
         var months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -275,19 +281,75 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 12
 
-        // Layout chip
+        // System tray: status notifier items (Discord, Steam, etc.)
+        Row {
+            id: trayRow
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            visible: trayItems.count > 0
+
+            Repeater {
+                id: trayItems
+                model: SystemTray.items
+
+                delegate: Item {
+                    id: traySlot
+                    required property var modelData
+                    width: 18
+                    height: 30
+
+                    IconImage {
+                        id: trayIcon
+                        anchors.centerIn: parent
+                        implicitSize: 16
+                        source: traySlot.modelData.icon
+                        opacity: traySlot.modelData.status === Status.Passive ? 0.55 : 1
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: function (mouse) {
+                            if (mouse.button === Qt.MiddleButton) {
+                                traySlot.modelData.secondaryActivate();
+                            } else if (mouse.button === Qt.RightButton && traySlot.modelData.hasMenu) {
+                                trayMenu.open();
+                            } else if (traySlot.modelData.onlyMenu) {
+                                trayMenu.open();
+                            } else {
+                                traySlot.modelData.activate();
+                            }
+                        }
+                        onWheel: function (event) {
+                            traySlot.modelData.scroll(event.angleDelta.y, event.angleDelta.x !== 0);
+                        }
+                    }
+
+                    QsMenuAnchor {
+                        id: trayMenu
+                        menu: traySlot.modelData.menu
+                        anchor.item: traySlot
+                        anchor.edges: Edges.Bottom
+                        anchor.gravity: Edges.Bottom
+                    }
+                }
+            }
+        }
+
+        VSep { visible: trayItems.count > 0 }
+
+        // Layout (cream = RU, dim = US)
         Item {
-            width: 24
+            width: 20
             height: 30
 
             Text {
                 anchors.centerIn: parent
-                text: bar.layoutCode
+                text: Icons.translate
                 color: bar.layoutCode === "RU" ? Theme.cream : Theme.inkDim
-                font.family: Theme.mono
-                font.pixelSize: 10
-                font.weight: Font.DemiBold
-                font.letterSpacing: 1.0
+                font.family: Icons.family
+                font.pixelSize: 14
             }
         }
 
@@ -304,14 +366,12 @@ PanelWindow {
                 spacing: 7
 
                 Text {
-                    height: 14
+                    height: 16
                     verticalAlignment: Text.AlignVCenter
-                    text: bar.volumeText
+                    text: bar.volumeIcon
                     color: Audio.muted ? Theme.amber : Theme.ink
-                    font.family: Theme.mono
-                    font.pixelSize: 10
-                    font.weight: Font.Medium
-                    font.letterSpacing: 0.6
+                    font.family: Icons.family
+                    font.pixelSize: 15
                 }
 
                 Item {
@@ -358,13 +418,12 @@ PanelWindow {
                 spacing: 6
 
                 Text {
-                    height: 14
+                    height: 16
                     verticalAlignment: Text.AlignVCenter
-                    text: bar.netLabel
+                    text: bar.netIcon
                     color: bar.netUp ? Theme.ink : Theme.inkDim
-                    font.family: Theme.mono
-                    font.pixelSize: 10
-                    font.letterSpacing: 0.6
+                    font.family: Icons.family
+                    font.pixelSize: 15
                 }
 
                 Item {
@@ -390,17 +449,15 @@ PanelWindow {
 
         // Bluetooth
         Item {
-            width: 20
+            width: 18
             height: 30
 
             Text {
                 anchors.centerIn: parent
-                text: "BT"
+                text: bar.btAdapter ? Icons.bluetooth : Icons.bluetoothOff
                 color: bar.btConnected ? Theme.cream : Theme.inkDim
-                font.family: Theme.mono
-                font.pixelSize: 10
-                font.weight: Font.DemiBold
-                font.letterSpacing: 0.8
+                font.family: Icons.family
+                font.pixelSize: 15
             }
 
             MouseArea {
@@ -414,16 +471,15 @@ PanelWindow {
 
         // Notification history
         Item {
-            width: 16
+            width: 18
             height: 30
 
             Text {
                 anchors.centerIn: parent
-                text: "N"
+                text: bar.notifIcon
                 color: UiState.unseen > 0 ? Theme.cream : Theme.inkDim
-                font.family: Theme.mono
-                font.pixelSize: 10
-                font.weight: Font.DemiBold
+                font.family: Icons.family
+                font.pixelSize: 15
             }
 
             Rectangle {

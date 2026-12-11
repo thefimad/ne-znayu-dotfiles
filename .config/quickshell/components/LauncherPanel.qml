@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Widgets
 import "../core"
 
 // Desktop-entry launcher.
@@ -121,20 +123,17 @@ Item {
                 color: resultList.currentIndex === index ? Theme.cream : (rowMouse.containsMouse ? Theme.bg1 : "transparent")
                 readonly property bool selected: resultList.currentIndex === index
 
-                Text {
+                IconImage {
                     anchors.left: parent.left
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "APP"
-                    color: row.selected ? Theme.bg0 : Theme.inkDim
-                    font.family: Theme.mono
-                    font.pixelSize: 8
-                    font.letterSpacing: 1.2
+                    implicitSize: 24
+                    source: Quickshell.iconPath(row.modelData.icon, "application-x-executable")
                 }
 
                 Column {
                     anchors.left: parent.left
-                    anchors.leftMargin: 54
+                    anchors.leftMargin: 48
                     anchors.right: parent.right
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
